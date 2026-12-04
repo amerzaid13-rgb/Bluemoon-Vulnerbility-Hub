@@ -1,6 +1,6 @@
 # 🌙 BlueMoon: 2021 — A Deep Walkthrough (From Zero to Root)
 
-**Author:** Cybersecurity Student / Analyst  
+**Author:** MUHAMMAD AMER ZAID BIN OMAR 52215125040 
 **Category:** CTF Walkthrough / Ethical Hacking / Penetration Testing
 
 ---
@@ -8,6 +8,8 @@
 ## 🎯 Lab Overview & Objectives
 **BlueMoon: 2021** is a beginner-to-intermediate boot2root vulnerable virtual machine. The goal is to perform enumeration, exploit misconfigurations, escalate privileges locally, and capture all user and root flags.
 
+## References
+https://blog.razrsec.uk/vulnhub-bluemoon-walkthrough/
 ---
 
 ## 🔍 Step 1: Network Discovery (Finding the Target IP)
