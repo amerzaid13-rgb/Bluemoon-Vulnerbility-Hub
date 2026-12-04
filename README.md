@@ -1,128 +1,163 @@
-# Bluemoon-Vulnerbility-Hub
-🌙 BlueMoon: 2021 — A Deep Walkthrough (From Zero to Root)
-Author: Amandogra  
-Category: Cybersecurity / Ethical Hacking / CTF Walkthrough
+# 🌙 BlueMoon: 2021 — A Deep Walkthrough (From Zero to Root)
+
+**Author:** Cybersecurity Student / Analyst  
+**Category:** CTF Walkthrough / Ethical Hacking / Penetration Testing
+
 ---
-🎯 Lab Goal
-Imagine standing outside a house at night with no keys, no map, and no hints—except the house is intentionally vulnerable because it's a training lab. BlueMoon: 2021 is a beginner-friendly vulnerable VM designed to teach how attackers think and how defenders should patch weak points.
-Classic Pentesting Objectives:
-Find the target machine IP
-Enumerate services (open ports)
-Discover hidden web content
-Extract credentials
-Log in to the system
-Escalate privileges (`user` $\rightarrow$ `root`)
-Capture flags
+
+## 🎯 Lab Overview & Objectives
+**BlueMoon: 2021** is a beginner-to-intermediate boot2root vulnerable virtual machine. The goal is to perform enumeration, exploit misconfigurations, escalate privileges locally, and capture all user and root flags.
+
 ---
-🔍 Step 1 — Finding the Machine on the Network
-When a vulnerable VM runs in VirtualBox or VMware, it joins your local network like any other device. To discover its IP address, use `netdiscover` (or `arp-scan`) to send ARP requests across the LAN:
-```bash
-netdiscover
-```
-Behind the scenes: Every active machine replies with its IP and MAC address.
-Target IP Discovered: `192.168.100.81`
+
+## 🔍 Step 1: Network Discovery (Finding the Target IP)
+Before starting, check your attacker machine's network configuration using `ifconfig`:
+
+![Kali IP Configuration](./691410905-15046377-c986-4ba2-b9e9-74bff5b6ff2d.jpg)
+
+Next, perform an ARP ping scan across the local subnet to discover live hosts and find the target IP:
+
+![Nmap Ping Sweep Command](./691410970-8356abf6-46a0-40ef-bb40-13a2782b0c92.png)
+![Nmap Ping Sweep Results](./691410980-f06d365a-691a-44b0-b699-4d07dc45cfdf.png)
+
+* **Target IP Discovered:** `192.168.100.77`
+
 ---
-🚪 Step 2 — Recon with Nmap
-Once the IP is identified, scan the target to discover which ports and services are open and listening:
-```bash
-nmap 192.168.100.81
-```
-Open Ports Discovered:
-HTTP: Web server running
-FTP: File Transfer Protocol
-SSH (Port 22): Remote shell access
+
+## 🚪 Step 2: Port Scanning (Reconnaissance)
+Run an Nmap port scan against the target IP to discover running services and open ports:
+
+![Nmap Port Scan Command](./691411004-effd4ea3-1240-4c1e-85ee-e3529963dcc5.png)
+![Nmap Open Ports Output](./691411194-df417eff-9e59-4f52-87b6-f8c2a54ffbc1.png)
+
+* **Open Ports:**
+  * **Port 21:** FTP (`vsftpd 3.0.3`)
+  * **Port 22:** SSH (`OpenSSH`)
+  * **Port 80:** HTTP (`Apache`)
+
 ---
-🌐 Step 3 — Visiting the Website
-Opening `http://192.168.100.81` in a web browser displays a simple, seemingly empty page with no login forms or obvious links.
-> **Pentesting Rule:** Just because content isn't immediately visible on the front page doesn't mean hidden directories don't exist.
+
+## 🌐 Step 3: Web Enumeration
+Navigate to `http://192.168.100.77` in your browser to inspect the web application:
+
+![Web Application Landing Page](./691411255-a1325ae6-7f6b-49cf-a687-140fd8f2bcfa.png)
+
+Inspecting the HTML source code reveals hidden clues and asset references:
+
+![HTML Source Code Inspection](./691411352-37a3589d-4ffa-477e-92a0-8c11a61e9c82.jpg)
+
+Run Gobuster to discover hidden directories and files on the web server:
+
+![Gobuster Common Wordlist Scan](./691411573-92ae5286-3b73-4ef6-9b5b-2a76430d2ad3.png)
+![Gobuster Medium Wordlist Scan](./691411650-e41b27ee-1616-430c-ab2d-0b9255a8dc95.png)
+
+Navigating to the discovered `/hidden_text` directory reveals a maintenance page with a hidden link:
+
+![Hidden Text Web Directory](./691412465-0b98b222-32f0-4b38-b7c7-b15aaa430eac.png)
+
 ---
-📂 Step 4 — Finding Hidden Web Paths
-Use Gobuster to perform directory brute-forcing against common wordlists to uncover hidden folders:
-```bash
-gobuster dir -u http://192.168.100.81 -w /usr/share/wordlists/dirbuster/directory-list-2.3-medium.txt
-```
-Discovered Directory: `/hidden_text`
-Clicking on "Thank You" inside this directory reveals a hidden QR code.
+
+## 📱 Step 4: QR Code Decoding
+Inside the web app, a hidden QR code is exposed:
+
+![QR Code Discovery](./691412540-8cd9eec3-d51e-4698-a24a-fdcb9faedd5f.png)
+
+Scanning and decoding the QR code reveals useful credentials and automation script hints:
+
+![QR Code Decoded Output](./691412574-4c8694a0-3848-4045-bf42-8c1a82207760.png)
+
 ---
-📱 Step 5 — Decoding the QR Code
-A QR code on a CTF machine is a classic form of information disclosure—smuggling clues in plain sight. Decoding the QR code with an online reader provides a clue pointing toward the open FTP service.
+
+## 📁 Step 5: FTP Enumeration & File Retrieval
+Connect to the FTP server on port 21 using the discovered username (`userftp`):
+
+![FTP Connection and Login](./691412835-c2b9f797-23b6-4166-9266-b2be59e9879a.png)
+
+List the directory contents on the FTP server:
+
+![FTP Directory Listing](./691412878-1ced3cda-229e-4d4d-8974-59bc5ff68395.png)
+
+Download `information.txt` and `p_lists.txt` to your local machine:
+
+![Downloading FTP Files](./691412932-e552ce86-b3a2-4ced-8fa9-67b4619be7ab.png)
+
+Inspect the contents of `information.txt` to gather the target system username (`robin`):
+
+![Reading information.txt](./691412966-aadb94ad-064f-4b27-a3a7-db64e5bf8891.png)
+
 ---
-📁 Step 6 — FTP Enumeration & Login
-FTP is frequently misconfigured with anonymous login enabled or sensitive files left exposed. Connect to the target via FTP:
-```bash
-ftp 192.168.100.81
-```
-List the directory contents and download the exposed files:
-```ftp
-ls
-get information.txt
-get p_lists.txt
-```
-Inspect the downloaded files locally:
-```bash
-cat information.txt
-cat p_lists.txt
-```
-Findings:
-Username: `robin`
-Password List: `p_lists.txt` contains potential passwords.
+
+## 🔑 Step 6: Attacking SSH via Metasploit
+Launch `msfconsole`:
+
+![Launching Metasploit Console](./691413037-8ecc5034-0064-48b6-a542-c5416f5a9048.png)
+
+Search for the SSH login scanner module:
+
+![Searching for SSH Login Module](./691413058-94e5fe89-645b-4ba7-94e1-7ad94286b661.png)
+
+Configure the module options (`RHOSTS`, `USERNAME`, and `PASS_FILE`) and run the brute-force attack:
+
+![Configuring and Running SSH Brute-Force](./691414524-5bb1db0a-33cb-4512-9a25-f73013aa6013.png)
+
+* **Recovered Credentials:** `robin : k4rv3ndh4nh4ck3r`
+
 ---
-🔐 Step 7 — Attacking SSH
-With a valid username (`robin`) and a leaked password list (`p_lists.txt`), use Metasploit's SSH login scanner to perform targeted credential spraying against Port 22:
-```bash
-msfconsole
-search ssh_login
-```
-Configure `RHOSTS` (`192.168.100.81`), `USERNAME` (`robin`), and `PASS_FILE` (`p_lists.txt`) to brute-force and recover the valid password for `robin`.
+
+## 💻 Step 7: SSH Login & First Flag Capture
+Establish an SSH connection as user `robin`:
+
+![SSH Login as Robin](./691414880-689db421-4b60-4e31-916d-ee9380eb5000.png)
+
+List files in the home directory and read `user1.txt` to capture the first flag:
+
+![Capturing User 1 Flag](./691414903-418d207a-dd3c-4a46-9f66-4904c736df7c.png)
+
+* **User-1 Flag:** `Fl4g{u5er1r34ch3d5ucc355fully}`
+
 ---
-💻 Step 8 — Logging in as `robin`
-Use the recovered credentials to establish an interactive SSH shell session:
-```bash
-ssh robin@192.168.100.81
-```
+
+## ⬆️ Step 8: Horizontal Privilege Escalation (`robin` $\rightarrow$ `jerry`)
+Navigate to the `project` directory and inspect `feedback.sh`:
+
+![Inspecting feedback.sh Script](./691414941-4ba09ffe-6d97-4118-bcb1-90d6e71fb7e3.png)
+
+Check `robin`'s sudo privileges using `sudo -l`:
+
+![Checking Sudo Privileges](./691414969-e76b8a6b-ec9d-400e-a121-38973d632e4d.png)
+
+Run the vulnerable script as user `jerry` and inject `bash` into the prompt to spawn an interactive shell:
+
+![Executing Script and Spawning Shell](./691415022-12390c93-715c-4bc1-a371-745e58db7856.png)
+
+Navigate to `/home/jerry` and read `user2.txt` to capture the second flag:
+
+![Capturing User 2 Flag](./691415091-13ad2c24-08f4-4d51-8dcc-2a0821c2fc30.png)
+
+* **User-2 Flag:** `Fl4g{Y0ur34ch3du53r25uc355ful1y}`
+
 ---
-🚩 Step 9 — Capturing the First Flag
-Once logged in as `robin`:
-List the files in the home directory to locate and capture the first user flag.
-Explore the `project` directory to discover an executable script named `feedback.sh`.
+
+## 👑 Step 9: Vertical Privilege Escalation (`jerry` $\rightarrow$ `root`)
+Check current user group memberships using `id`:
+
+![Checking User Groups](./691415120-579d9a8f-ac72-4c1d-9863-03d4f5641242.png)
+
+Notice that `jerry` belongs to the `docker` group, which allows unprivileged container execution on the host:
+
+![Docker Group Misconfiguration Analysis](./691415398-027d2a0a-c0dd-4e24-95d7-f0b4015ba926.png)
+
+Execute the Docker privilege escalation command to mount the host root directory and spawn a root shell:
+
+![Executing Docker Container Root Escalate](./691415414-e1d85be8-49f6-4514-9e95-08b8c31560c7.png)
+
+Navigate to `/root`, list directory contents, and read `root.txt` to capture the final flag:
+
+![Capturing Root Flag](./691410810-4a4cfd4e-67e9-4bd2-9773-a7d1e56af1a3.png)
+
+* **Root Flag:** `Fl4g{r00t-H4ckTh3P14n3t0nc34g41n}`
+
 ---
-⬆️ Step 10 — Horizontal Privilege Escalation (`robin` $\rightarrow$ `jerry`)
-Check what commands `robin` is permitted to run with elevated or alternate user privileges:
-```bash
-sudo -l
-```
-Finding: `robin` can execute `feedback.sh` as the user `jerry` without a password.
-Run the script as `jerry` to pivot horizontally:
-```bash
-sudo -u jerry ./feedback.sh
-```
-Once operating as `jerry`, explore their directories to capture the second flag.
----
-👑 Step 11 — Vertical Privilege Escalation (`jerry` $\rightarrow$ `root`)
-Check `jerry`'s user identity and group memberships:
-```bash
-id
-```
-Finding: `jerry` is a member of the `docker` group.
-Behind the scenes: Any user with permission to run Docker containers can mount the host machine's root filesystem (`/`) into a container and use `chroot` to gain full root access over the host OS.
-Execute the Docker privilege escalation one-liner:
-```bash
-docker run -v /:/mnt --rm -it alpine chroot /mnt sh
-```
-You now have a root shell on the host machine and can capture the final root flag.
----
-🔗 Final Attack Chain Summary
-Network Discovery: Find target IP (`192.168.100.81`) via ARP scanning (`netdiscover`).
-Port Scanning: Discover HTTP, FTP, and SSH services (`nmap`).
-Directory Brute-Forcing: Uncover `/hidden_text` (`gobuster`).
-Clue Decoding: Decode the QR code to get an FTP lead.
-FTP Enumeration: Download `information.txt` and `p_lists.txt` to get username `robin` and passwords.
-SSH Brute-Force: Crack `robin`'s SSH password via Metasploit (`ssh_login`).
-Horizontal Escalation: Run `sudo -u jerry ./feedback.sh` via `sudo -l` permissions.
-Root Escalation: Abuse `docker` group membership to mount `/` and `chroot` into a root shell.
----
-🛡️ Key Security Takeaways
-Restrict Anonymous FTP: Never leave sensitive files, usernames, or password lists on public or anonymous FTP servers.
-Enforce Strong SSH Controls: Use SSH key-based authentication and rate-limiting (e.g., Fail2Ban) to prevent brute-force attacks.
-Audit `sudo` Permissions: Follow the principle of least privilege when configuring `/etc/sudoers`.
-Secure Docker Access: Treat membership in the `docker` group as equivalent to granting unrestricted `root` access.
+
+## 🎉 Conclusion
+Successfully completed the **BlueMoon: 2021** lab from zero access to root!
